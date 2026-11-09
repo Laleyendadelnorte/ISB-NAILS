@@ -1,0 +1,18 @@
+services:
+  database:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: isb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in environment}
+      POSTGRES_DB: isb
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - isb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U isb"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  isb_data:
