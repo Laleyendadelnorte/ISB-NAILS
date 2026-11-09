@@ -66,4 +66,4 @@ Despliegue de revisión: https://isb-global-28c8x2b.solid.site/do. El panel est�
 
 La base técnica funciona con datos demostrativos. La operación comercial real y las funciones avanzadas pendientes se detallan en IMPLEMENTATION_STATUS.md. Rendimiento final de laboratorio: escritorio100/móvil74; LCP móvil2,62s y CLS0 en ambas ejecuciones. INP/p75 no medidos.
 
-La sincronización GitHub está pendiente de autenticación; ver [GITHUB_STATUS](docs/GITHUB_STATUS.md). No existe PR confirmado en esta entrega.
+El código está sincronizado en [develop](https://github.com/Laleyendadelnorte/ISB-NAILS/tree/develop). El [Pull Request #1](https://github.com/Laleyendadelnorte/ISB-NAILS/pull/1) hacia `main` permanece abierto para revisión, sin merge. El commit de referencia `4f8703c` y su historial se conservan; ver [GITHUB_STATUS](docs/GITHUB_STATUS.md).

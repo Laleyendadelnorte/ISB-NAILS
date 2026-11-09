@@ -1,23 +1,26 @@
 # Control de versiones y sincronización
 
-Repositorio único: https://github.com/Laleyendadelnorte/ISB-NAILS.git
+Sincronización confirmada el 9 de noviembre de 2026 mediante la cuenta GitHub autorizada `Laleyendadelnorte` y el flujo oficial de dispositivo.
 
-Se inspeccionó antes de desarrollar: `main` apuntaba a `a361212` y contenía únicamente README.md. Se conservó ese archivo como base del README ampliado y se creó `develop` localmente. No se modificó `main`, no se utilizó force push ni se sustituyó el historial.
+- Repositorio único: https://github.com/Laleyendadelnorte/ISB-NAILS
+- Rama publicada: https://github.com/Laleyendadelnorte/ISB-NAILS/tree/develop
+- Pull Request abierto: https://github.com/Laleyendadelnorte/ISB-NAILS/pull/1
+- Base: `main`; origen: `develop`. No se ha hecho merge.
+- Commit de referencia publicado y preservado: `4f8703cd5965723ebd482a2f5076b37adcf7bf92`.
+- `main` permanece en `a361212a83f49336bef41fab53181c5ae3bf50cf`, con su README inicial.
 
-Al preparar esta entrega, `gh auth status` no dispone de autenticación. Se abrió un flujo oficial de dispositivo, pero terminó sin autorización completada (servicio finalizó con código 1: `context deadline exceeded`). Tener la URL de un repositorio no concede permiso de escritura. Por este motivo no se declara recibido ningún commit en GitHub ni se inventa una URL de Pull Request.
+## Verificaciones de la publicación
 
-La rama local y su historial se incluyen en la entrega editable. Una vez autenticada una cuenta con acceso al repositorio:
+El árbol local estaba limpio y `git fsck --full` no encontró errores. Se revisaron los 8 commits originales y los 146 archivos versionados, incluidos código, recursos, lockfile, tres migraciones, pruebas y documentación.
 
-```bash
-gh auth status
-gh auth setup-git
-git fetch origin
-git log --oneline --graph --all -12
-# Revisar main/develop remotos antes de integrar nuevos cambios.
-git push -u origin develop
-git ls-remote origin refs/heads/develop
-# Confirmar que el hash remoto coincide con git rev-parse HEAD.
-gh pr create --base main --head develop --title "ISB Nails Global: plataforma regional de validación" --body-file docs/PULL_REQUEST.md
-```
+Gitleaks 8.30.1 examinó todo el historial original sin detectar secretos. Una comprobación adicional de los valores privados del entorno examinó 174 blobs sin coincidencias. Solo `.env.example` está versionado; contiene placeholders y campos privados vacíos. No hay copias de bases de datos ni archivos de sesión en el repositorio. Los correos del código usan dominios de prueba.
 
-Si aparece trabajo remoto posterior, integrarlo conservando el historial antes del push. No hacer merge a main automáticamente. El archivo PULL_REQUEST.md contiene una descripción preparada para revisión, no un PR publicado.
+Se ejecutaron `git fetch origin` y `git push -u origin develop`, sin force push. La API de GitHub confirmó el commit de referencia y la igualdad de los 146 archivos mediante sus hashes de blob. El seguimiento de la rama quedó establecido en `origin/develop`.
+
+Después del primer push se añadió únicamente un commit documental para actualizar README, este estado y la matriz de implementación con los enlaces confirmados. El código de aplicación, sus pruebas, dependencias y migraciones se conservan sin cambios respecto a `4f8703c`.
+
+La aplicación publicada siguió respondiendo HTTP200. Esta operación de sincronización no modificó el despliegue ni consultó o alteró la base de datos persistente. Los resultados de pruebas anteriores siguen documentados en TEST_REPORT.md; no se presentan como una nueva ejecución de pruebas durante esta sincronización.
+
+## Revisiones posteriores
+
+Antes de próximos pushes, hacer fetch e inspeccionar cambios remotos. Mantener la rama main protegida por revisión. El merge del PR corresponde a una aprobación posterior del usuario. No reescribir el historial ni forzar pushes.
