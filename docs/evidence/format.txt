@@ -1,0 +1,6 @@
+
+> isb-nails-global@0.1.0 format:check
+> prettier --check "src/**/*.{ts,tsx,css}" "database/**/*.ts" "tests/**/*.ts" "scripts/*.ts" "*.ts"
+
+Checking formatting...
+All matched files use Prettier code style!

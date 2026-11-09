@@ -26,3 +26,5 @@ See `public/images/PROVENANCE.md` for individual official source URLs. Downloads
 ## Validation and limits
 
 Build, automated API/browser tests and visual review run on the coordinator's A5F6RU app machine. This implementation does not provide payment processing, live shipment fulfillment, academic accreditation or external email delivery; preview messages state what is actually recorded. Production claims, imagery rights and country-specific business policies need the business owner's review before commercial release.
+
+The final product image component uses Next Image with responsive sizes. Typography uses a single variable WOFF2 file per family. The main area reserves viewport height to avoid footer layout shifts while data is pending. Speculative public link prefetch is disabled; navigation still uses Next Link.
