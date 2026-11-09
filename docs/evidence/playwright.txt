@@ -1,0 +1,25 @@
+
+> isb-nails-global@0.1.0 test:e2e
+> playwright test
+
+
+Running 14 tests using 1 worker
+
+(node:25642) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 tests/e2e/admin-operations.spec.ts:4:1 › catalog media persists, gallery and variant changes reach public product, instructor content remains protected (1.3s)
+  ✓   2 tests/e2e/api.spec.ts:33:1 › three isolated markets have independent currencies and reject invalid market (257ms)
+  ✓   3 tests/e2e/api.spec.ts:46:1 › server rejects cross-origin writes and anonymous admin access (197ms)
+  ✓   4 tests/e2e/api.spec.ts:58:1 › cart persists, totals calculated by backend, checkout idempotent, order saved (616ms)
+  ✓   5 tests/e2e/api.spec.ts:88:1 › rejects another market product, excessive quantity and wrong shipping country (448ms)
+  ✓   6 tests/e2e/api.spec.ts:117:1 › academic access requires enrollment, progress and certificate persist (629ms)
+  ✓   7 tests/e2e/api.spec.ts:146:1 › distributor application persisted and wholesale denied until approved (318ms)
+  ✓   8 tests/e2e/api.spec.ts:166:1 › newsletter requires explicit consent and logout revokes session (417ms)
+  ✓   9 tests/e2e/api.spec.ts:181:1 › missing resources return HTTP 404 and sitemap includes active regional products (541ms)
+  ✓  10 tests/e2e/ui.spec.ts:4:1 › regional storefront navigation, catalog search and persistent shopping bag (7.5s)
+  ✓  11 tests/e2e/ui.spec.ts:32:1 › US and Venezuela localized routes; mobile layout avoids horizontal overflow (6.8s)
+  ✓  12 tests/e2e/ui.spec.ts:48:1 › home and shop meet tested automated accessibility checks (7.2s)
+  ✓  13 tests/e2e/ui.spec.ts:60:1 › student enrolls in demo course and accesses learning area in browser (5.4s)
+  ✓  14 tests/e2e/ui.spec.ts:81:1 › administrator creates product and sees persistent market data (5.3s)
+
+  14 passed (39.4s)
