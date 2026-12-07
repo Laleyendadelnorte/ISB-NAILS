@@ -61,8 +61,14 @@ export async function assignEnrollment(ctx: Context, body: unknown) {
   const input = z.object({ email, courseId: uuid, market: marketSchema }).parse(body);
   const actor = authorize(ctx.user, 'academy', input.market);
   return transaction(async (db) => {
-    const [user] = await rows(db, 'SELECT id FROM users WHERE email=$1 AND active', [input.email]);
-    assert(user, 404, 'No existe una cuenta activa con este correo.');
+    // Regional staff can only reach accounts registered in their own market. An account in
+    // another market must be indistinguishable from one that does not exist.
+    const [user] = await rows(
+      db,
+      'SELECT id FROM users WHERE email=$1 AND active AND ($2::boolean OR market=$3)',
+      [input.email, actor.role === 'superadmin', input.market],
+    );
+    assert(user, 404, 'No existe una cuenta activa con este correo en este mercado.');
     const result = await enroll(db, user.id, input.courseId, input.market);
     await audit(
       db,
