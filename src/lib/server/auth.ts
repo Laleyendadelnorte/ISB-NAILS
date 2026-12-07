@@ -3,6 +3,7 @@ import { pool, rows, transaction, event, type Db } from './db';
 import { assert } from './errors';
 import { hashPassword, verifyPassword, hash, token, rateLimit, type User } from './security';
 import { cookie, cookies, type Context } from './context';
+import { beginLogin, limitByAddress } from './abuse-limits';
 import { email, marketSchema, name } from './validation';
 
 async function mergeAnonymous(db: Db, ctx: Context, userId: string) {
@@ -45,6 +46,7 @@ export async function register(ctx: Context, body: unknown) {
   const input = z
     .object({ name, email, password: z.string().min(10).max(128), market: marketSchema })
     .parse(body);
+  await limitByAddress(ctx, 'register', 20, 3600);
   await rateLimit(pool(), 'register:' + hash(input.email), 5, 3600);
   const passwordHash = await hashPassword(input.password);
   return transaction(async (db) => {
@@ -61,7 +63,7 @@ export async function register(ctx: Context, body: unknown) {
 }
 export async function login(ctx: Context, body: unknown) {
   const input = z.object({ email, password: z.string().min(1).max(128) }).parse(body);
-  await rateLimit(pool(), 'login:' + hash(input.email), 10, 900);
+  const attempt = await beginLogin(ctx, input.email);
   const [record] = await rows(
     pool(),
     'SELECT id,name,email,role,market,password_hash,active FROM users WHERE email=$1',
@@ -71,6 +73,7 @@ export async function login(ctx: Context, body: unknown) {
   const stored =
     record?.password_hash || 'scrypt:00000000000000000000000000000000:' + '0'.repeat(128);
   const valid = await verifyPassword(input.password, stored);
+  if (!record?.active || !valid) await attempt.failed();
   assert(record?.active && valid, 401, 'Correo o contraseña incorrectos.');
   const user: User = {
     id: record.id,
@@ -79,7 +82,11 @@ export async function login(ctx: Context, body: unknown) {
     role: record.role,
     market: record.market,
   };
-  return transaction((db) => session(db, ctx, user));
+  return transaction(async (db) => {
+    const result = await session(db, ctx, user);
+    await attempt.succeeded(db, user.id);
+    return result;
+  });
 }
 export async function logout(ctx: Context) {
   const current = cookies(ctx.request).isb_session;

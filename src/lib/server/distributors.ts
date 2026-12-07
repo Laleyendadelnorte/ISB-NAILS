@@ -5,6 +5,7 @@ import { type Context } from './context';
 import { marketSchema, name, email, uuid } from './validation';
 import { requireUser, authorize, hash, rateLimit } from './security';
 import { products } from './catalog';
+import { limitByAddress } from './abuse-limits';
 import { pricing } from './pricing';
 export const applicationSelect = `SELECT id,user_id AS "userId",market,business_name AS "businessName",name,email,phone,message,status,tier,created_at AS "createdAt",reviewed_at AS "reviewedAt" FROM distributor_applications`;
 export async function apply(ctx: Context, body: unknown) {
@@ -18,6 +19,7 @@ export async function apply(ctx: Context, body: unknown) {
       message: z.string().trim().min(10).max(3000),
     })
     .parse(body);
+  await limitByAddress(ctx, 'distributor', 20, 3600);
   await rateLimit(pool(), 'distributor:' + hash(input.email), 5, 3600);
   return transaction(async (db) => {
     if (ctx.user) {

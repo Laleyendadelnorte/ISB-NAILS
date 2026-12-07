@@ -13,6 +13,7 @@
     "db:seed": "tsx database/seed.ts",
     "check": "npm run typecheck && npm test",
     "events:dispatch": "tsx scripts/dispatch-events.ts",
+    "db:purge-expired": "tsx scripts/purge-expired.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"database/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.ts\" \"*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"database/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.ts\" \"*.ts\""
   },

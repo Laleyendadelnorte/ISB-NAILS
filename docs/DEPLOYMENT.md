@@ -26,6 +26,10 @@ npm start
 
 Ejecutar como servicio persistente con WorkingDirectory del proyecto y EnvironmentFile privado. APP_URL debe ser el origen HTTPS exacto del navegador, porque las mutaciones comprueban Origin. SESSION_SECURE=true en HTTPS, false únicamente en desarrollo HTTP. PAYMENT_MODE=test; modo live falla cerrado. INDEXABLE=false hasta aprobación de contenidos y dominio productivo. El proxy debe preservar el host y soportar Next.js.
 
+`TRUSTED_PROXY_HOPS` indica cuántos proxies de confianza, delante de la aplicación, añaden la dirección de su par a `X-Forwarded-For`. Con la aplicación ligada a loopback y publicada por un único endpoint HTTPS, el valor es `1`. El valor por defecto, `0`, ignora la cabecera: sin un proxy de confianza un cliente puede escribir cualquier valor en ella (Next.js solo la rellena si falta). Sin este ajuste no hay límites por dirección y solo quedan los límites por cuenta y por propietario. El proxy debe añadir la dirección real del cliente a `X-Forwarded-For` (por ejemplo `proxy_add_x_forwarded_for` en nginx) o sustituir la cabecera, y la aplicación no debe ser accesible sin pasar por él.
+
+Las ventanas de límite vencidas, las sesiones caducadas y los dispositivos recordados vencidos se eliminan con `npm run db:purge-expired`. La aplicación también purga ventanas vencidas por lotes de forma ocasional, pero se recomienda programar el script (por ejemplo, cada hora).
+
 El workspace usa máquina A5F6RU (4 GB), PostgreSQL local y servicio `isb-global.service`. La aplicación se vincula a loopback y el endpoint HTTPS de Solid la publica. El código editable se conserva en `/workspace/isb-nails-global` en el workspace principal y se sincroniza a la máquina de ejecución. Los archivos privados se mantienen fuera del control de versiones. No se tocaron los servidores originales.
 
 ## Verificación
