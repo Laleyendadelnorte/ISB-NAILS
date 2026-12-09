@@ -18,7 +18,7 @@ import {
   patchLesson,
   instructors,
 } from '../../src/lib/server/curriculum';
-import { patchCourse } from '../../src/lib/server/admin-academy';
+import { patchCourse, assignEnrollment } from '../../src/lib/server/admin-academy';
 import { adminRoute } from '../../src/lib/server/admin';
 import { register, logout } from '../../src/lib/server/auth';
 import { enrollment } from '../../src/lib/server/academy';
@@ -544,5 +544,58 @@ suite('PostgreSQL transaction and ownership invariants', () => {
     } finally {
       process.env.PAYMENT_MODE = 'test';
     }
+  });
+  it('scopes staff enrollment to accounts in the actor market without revealing foreign accounts', async () => {
+    const courseIn = async (market: string) =>
+      (
+        await rows(
+          pool(),
+          "INSERT INTO courses(market,slug,title,description,image,level,modality,duration,price_minor) VALUES($1,$2,'Scoped course','Demo content','/images/nail-prep.jpg','Initial','Online','1 lesson',0) RETURNING id",
+          [market, 'test-' + randomUUID()],
+        )
+      )[0];
+    const doCourse = await courseIn('do'),
+      veCourse = await courseIn('ve');
+    const doAdmin = context(await user('regional_admin', 'do')),
+      veManager = context(await user('academy_manager', 've')),
+      global = context(await user('superadmin', 'us'));
+    const usLearner = await user('customer', 'us'),
+      doLearner = await user('customer', 'do'),
+      veLearner = await user('customer', 've');
+    const attempt = (ctx: Context, email: string, courseId: string, market: string) =>
+      assignEnrollment(ctx, { email, courseId, market }).then(
+        (result) => ({ status: 200, message: '', result }),
+        (e: { status: number; message: string }) => ({ status: e.status, message: e.message }),
+      );
+    const missing = await attempt(doAdmin, randomUUID() + '@example.invalid', doCourse.id, 'do');
+    expect(missing).toMatchObject({ status: 404 });
+    // Accounts from US and VE must look exactly like a missing account to a DO administrator.
+    expect(await attempt(doAdmin, usLearner.email, doCourse.id, 'do')).toEqual(missing);
+    expect(await attempt(doAdmin, veLearner.email, doCourse.id, 'do')).toEqual(missing);
+    expect(await attempt(veManager, doLearner.email, veCourse.id, 've')).toEqual(missing);
+    expect(await attempt(veManager, usLearner.email, veCourse.id, 've')).toEqual(missing);
+    // Targeting another market directly stays forbidden.
+    expect(await attempt(doAdmin, usLearner.email, doCourse.id, 'us')).toMatchObject({
+      status: 403,
+    });
+    const [leaked] = await rows<{ n: number }>(
+      pool(),
+      'SELECT COUNT(*)::int n FROM enrollments WHERE user_id = ANY($1::uuid[])',
+      [[usLearner.id, veLearner.id]],
+    );
+    expect(leaked.n).toBe(0);
+    // Same-market assignment and the global superadmin scope keep working.
+    const own = await assignEnrollment(doAdmin, {
+      email: doLearner.email,
+      courseId: doCourse.id,
+      market: 'do',
+    });
+    expect(own.enrollment.email).toBe(doLearner.email);
+    const byGlobal = await assignEnrollment(global, {
+      email: usLearner.email,
+      courseId: doCourse.id,
+      market: 'do',
+    });
+    expect(byGlobal.enrollment.userId).toBe(usLearner.id);
   });
 });
