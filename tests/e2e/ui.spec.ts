@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { clickAndAwaitMutation } from './support/mutations';
 const origin = process.env.APP_URL || process.env.TEST_BASE_URL || 'http://localhost:3000';
 test('regional storefront navigation, catalog search and persistent shopping bag', async ({
   page,
@@ -12,7 +13,12 @@ test('regional storefront navigation, catalog search and persistent shopping bag
   await expect(page.locator('.product-grid')).toContainText('Ultra Bond');
   await page.locator('.product-grid a').filter({ hasText: 'Ultra Bond' }).first().click();
   await expect(page.locator('h1')).toContainText('Ultra Bond');
-  await page.getByRole('button', { name: 'Añadir a la bolsa', exact: true }).click();
+  await clickAndAwaitMutation(
+    page,
+    page.getByRole('button', { name: 'Añadir a la bolsa', exact: true }),
+    '/api/cart',
+  );
+  await expect(page.getByText('Añadido a tu bolsa')).toBeVisible();
   await page.goto('/do/cart');
   await expect(page.locator('main')).toContainText('Ultra Bond');
   await page.reload();
@@ -71,7 +77,11 @@ test('student enrolls in demo course and accesses learning area in browser', asy
     .getByRole('link', { name: /Explorar formación/ })
     .first()
     .click();
-  await page.getByRole('button', { name: 'Inscribirme en la demo' }).click();
+  await clickAndAwaitMutation(
+    page,
+    page.getByRole('button', { name: 'Inscribirme en la demo' }),
+    '/api/enrollments',
+  );
   await page.goto('/do/learn');
   await expect(page.locator('main')).not.toContainText(
     'Tu próximo aprendizaje empieza en la academia.',
