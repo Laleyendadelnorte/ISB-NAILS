@@ -2,6 +2,7 @@ import { ZodError } from 'zod';
 import { ApiError, assert } from './errors';
 import { context, type Context } from './context';
 import { checkOrigin, rateLimit, hash } from './security';
+import { limitByAddress } from './abuse-limits';
 import { marketFrom } from './validation';
 import { pool } from './db';
 import { products, product, markets } from './catalog';
@@ -89,8 +90,8 @@ async function dispatch(ctx: Context, body: unknown) {
     if (route === 'enrollments') return enrollSelf(ctx, body);
     if (route === 'learn/progress') return completeLesson(ctx, body);
     if (route === 'distributors/apply') return apply(ctx, body);
-    if (route === 'newsletter') return newsletter(body);
-    if (route === 'contact') return contact(body);
+    if (route === 'newsletter') return newsletter(ctx, body);
+    if (route === 'contact') return contact(ctx, body);
   }
   if (method === 'PATCH' && route === 'cart') return updateCart(ctx, body, false);
   if (method === 'DELETE' && route === 'favorites') return updateFavorite(ctx, body, true);
@@ -107,8 +108,13 @@ export async function handle(request: Request): Promise<Response> {
   try {
     checkOrigin(request);
     ctx = await context(request);
-    if (!['GET', 'HEAD'].includes(request.method))
-      await rateLimit(pool(), 'mutation:' + hash(ctx.ownerKey), 180, 3600);
+    if (!['GET', 'HEAD'].includes(request.method)) {
+      await limitByAddress(ctx, 'mutation', 600, 3600);
+      // A cart cookie issued by this very request identifies nobody yet: counting it would add
+      // one row per request without limiting anything.
+      if (ctx.user || !ctx.cookies.some((c) => c.startsWith('isb_cart=')))
+        await rateLimit(pool(), 'mutation:' + hash(ctx.ownerKey), 180, 3600);
+    }
     const result = await dispatch(ctx, await bodyOf(request));
     for (const value of ctx.cookies) headers.append('Set-Cookie', value);
     return new Response(JSON.stringify(result), { status: 200, headers });

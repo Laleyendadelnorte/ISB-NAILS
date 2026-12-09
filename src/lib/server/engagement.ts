@@ -2,8 +2,11 @@ import { z } from 'zod';
 import { pool, rows, transaction, event } from './db';
 import { email, name, marketSchema } from './validation';
 import { rateLimit, hash } from './security';
-export async function newsletter(body: unknown) {
+import { type Context } from './context';
+import { limitByAddress } from './abuse-limits';
+export async function newsletter(ctx: Context, body: unknown) {
   const input = z.object({ email, market: marketSchema, consent: z.literal(true) }).parse(body);
+  await limitByAddress(ctx, 'newsletter', 20, 3600);
   await rateLimit(pool(), 'newsletter:' + hash(input.email), 5, 3600);
   return transaction(async (db) => {
     const [created] = await rows(
@@ -19,7 +22,7 @@ export async function newsletter(body: unknown) {
     };
   });
 }
-export async function contact(body: unknown) {
+export async function contact(ctx: Context, body: unknown) {
   const input = z
     .object({
       name,
@@ -29,6 +32,7 @@ export async function contact(body: unknown) {
       consent: z.literal(true),
     })
     .parse(body);
+  await limitByAddress(ctx, 'contact', 20, 3600);
   await rateLimit(pool(), 'contact:' + hash(input.email), 5, 3600);
   return transaction(async (db) => {
     const [created] = await rows(

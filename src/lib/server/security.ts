@@ -99,14 +99,40 @@ export function authorize(user: User | null, permission: Permission, market: str
   );
   return actor;
 }
-export async function rateLimit(db: Db, key: string, limit: number, seconds: number) {
-  const [rate] = await rows(
+export const tooManyAttempts = 'Demasiados intentos. Inténtalo de nuevo más tarde.';
+/** Adds one attempt to the window of `key` and returns the attempts counted in that window. */
+export async function recordAttempt(db: Db, key: string, seconds: number): Promise<number> {
+  const [rate] = await rows<{ count: number }>(
     db,
     `INSERT INTO rate_limits(key,count,reset_at) VALUES($1,1,now()+$2*interval '1 second')
  ON CONFLICT(key) DO UPDATE SET count=CASE WHEN rate_limits.reset_at < now() THEN 1 ELSE rate_limits.count+1 END,
  reset_at=CASE WHEN rate_limits.reset_at < now() THEN now()+$2*interval '1 second' ELSE rate_limits.reset_at END RETURNING count`,
     [key, seconds],
   );
-  if (rate.count > limit)
-    throw new ApiError(429, 'Demasiados intentos. Inténtalo de nuevo más tarde.');
+  // Expired windows are never read again; remove a bounded batch now and then so the table
+  // cannot grow without limit. scripts/purge-expired.ts does the same on a schedule.
+  if (Math.random() < 0.01) await purgeExpiredRateLimits(db, 500);
+  return rate.count;
+}
+export async function rateLimit(db: Db, key: string, limit: number, seconds: number) {
+  if ((await recordAttempt(db, key, seconds)) > limit) throw new ApiError(429, tooManyAttempts);
+}
+/** True when the open window of `key` already holds `limit` attempts. Does not count one. */
+export async function rateLimitReached(db: Db, key: string, limit: number): Promise<boolean> {
+  const [rate] = await rows<{ count: number }>(
+    db,
+    'SELECT count FROM rate_limits WHERE key=$1 AND reset_at>now()',
+    [key],
+  );
+  return (rate?.count ?? 0) >= limit;
+}
+export async function clearRateLimit(db: Db, key: string) {
+  await db.query('DELETE FROM rate_limits WHERE key=$1', [key]);
+}
+export async function purgeExpiredRateLimits(db: Db, batch = 1000): Promise<number> {
+  const result = await db.query(
+    'DELETE FROM rate_limits WHERE key IN (SELECT key FROM rate_limits WHERE reset_at<now() LIMIT $1)',
+    [batch],
+  );
+  return result.rowCount ?? 0;
 }
