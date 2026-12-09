@@ -37,6 +37,20 @@ TEST_BASE_URL=http://localhost:3000 npm run test:e2e
 
 Las pruebas de integración crean un esquema aleatorio y lo eliminan; requieren permiso CREATE SCHEMA. Las pruebas e2e usan registros demostrativos nuevos; usar un entorno de pruebas. Instalar Chromium con `npx playwright install --with-deps chromium` o indicar CHROME_PATH. Para probar un endpoint HTTPS con sesiones seguras, TEST_BASE_URL debe coincidir con APP_URL.
 
+## Roles de base de datos
+
+La aplicación no debe conectarse como superusuario ni como propietaria del esquema. La migración `005` crea el rol de grupo `isb_app` (sin login), le concede solo lectura y escritura de filas, también en las tablas que creen migraciones posteriores, y deja `audit_logs` en modo de solo inserción: `isb_app` no puede hacer `UPDATE`, `DELETE` ni `TRUNCATE`, y un disparador rechaza esas operaciones también para el propietario. Corregir un registro de auditoría exige que el propietario desactive el disparador de forma explícita.
+
+1. `MIGRATION_DATABASE_URL`: rol propietario del esquema, usado por `npm run db:migrate` y `npm run db:provision-app-role`. Si el propietario no tiene `CREATEROLE`, un administrador crea antes `isb_app` con `CREATE ROLE isb_app NOLOGIN`.
+2. `DATABASE_URL`: rol de login de la aplicación (por ejemplo `isb_web`), con una contraseña propia de al menos 16 caracteres.
+
+```bash
+MIGRATION_DATABASE_URL='<propietario>' npm run db:migrate
+MIGRATION_DATABASE_URL='<propietario>' DATABASE_URL='<isb_web>' npm run db:provision-app-role
+```
+
+El script crea o actualiza el rol de `DATABASE_URL` como miembro de `isb_app`, sin atributos administrativos, y no imprime credenciales. El servicio de la aplicación solo recibe `DATABASE_URL`. Sin `MIGRATION_DATABASE_URL`, `db:migrate` usa `DATABASE_URL` como antes (desarrollo local). `db:seed` solo modifica filas y funciona con el rol de la aplicación. RLS queda fuera de este cambio.
+
 ## Operación y respaldos
 Crear respaldos mediante `pg_dump` con permisos restringidos; almacenar cifrados fuera del repositorio y probar restauración en una base aparte. El despliegue de revisión no incorpora un proveedor externo de backup ni alta disponibilidad. La migración de datos anteriores exige exportaciones autorizadas, validación y un plan de reversión.
 

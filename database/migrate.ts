@@ -4,6 +4,9 @@ import { resolve } from 'node:path';
 import { pool } from '../src/lib/server/db';
 import { loadEnvironment } from './env';
 loadEnvironment();
+// Migrations run as the schema owner; the application itself connects with a role that owns nothing.
+if (process.env.MIGRATION_DATABASE_URL)
+  process.env.DATABASE_URL = process.env.MIGRATION_DATABASE_URL;
 async function main() {
   const db = await pool().connect();
   try {
