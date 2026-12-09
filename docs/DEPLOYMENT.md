@@ -43,3 +43,9 @@ Crear respaldos mediante `pg_dump` con permisos restringidos; almacenar cifrados
 Outbox: configurar OUTBOX_WEBHOOK_URL y OUTBOX_SIGNING_SECRET; ejecutar `npm run events:dispatch` desde un timer/worker externo. Sin variables el envío está desactivado. Receptores deben comprobar la firma HMAC y deduplicar X-ISB-Event-Id. Los eventos entregados no sustituyen la transacción de pedido.
 
 Antes de venta real: incorporar proveedor oficial de pago y webhooks verificados, política fiscal/logística aprobada, correo, recuperación de cuenta, contenidos educativos y almacenamiento protegido, política de privacidad, monitoreo y respaldos. No activar redirecciones antiguas sin aprobar SITEMAP.md.
+
+## Content-Security-Policy
+
+`src/proxy.ts` envía en cada página HTML una política con un nonce aleatorio por petición: solo se ejecutan los scripts que llevan ese nonce (Next.js lo añade a los suyos) y los que estos cargan (`'strict-dynamic'`). Todo se sirve desde el propio origen; no se permiten objetos, marcos, `base` ajenos ni envíos de formularios a otros dominios, y la página no puede incrustarse (`frame-ancestors 'none'`). `style-src` mantiene `'unsafe-inline'` porque React genera atributos `style`. Con `APP_URL` en HTTPS se añade `upgrade-insecure-requests`. Las rutas `/api` no cambian; los medios conservan su política `sandbox`.
+
+La política se aplica por defecto. `CSP_MODE=report-only` la envía como `Content-Security-Policy-Report-Only` para diagnosticar en el navegador sin bloquear; usarlo solo de forma temporal. HSTS corresponde al proxy HTTPS.
