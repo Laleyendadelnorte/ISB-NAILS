@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { adminTotp } from './support/totp';
 import AxeBuilder from '@axe-core/playwright';
 const origin = process.env.APP_URL || process.env.TEST_BASE_URL || 'http://localhost:3000';
 test('regional storefront navigation, catalog search and persistent shopping bag', async ({
@@ -87,6 +88,9 @@ test('administrator creates product and sees persistent market data', async ({ p
     .fill(process.env.SEED_ADMIN_EMAIL || 'admin@example.test');
   await page.getByLabel('Contraseña').fill(process.env.SEED_ADMIN_PASSWORD!);
   await page.getByRole('button', { name: 'Entrar al panel' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirma que eres tú' })).toBeVisible();
+  await page.getByLabel('Código de verificación').fill(await adminTotp());
+  await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByRole('heading', { name: 'Vista general' })).toBeVisible();
   await page.getByRole('button', { name: 'Productos', exact: true }).click();
   await page.getByRole('button', { name: 'Crear producto' }).click();

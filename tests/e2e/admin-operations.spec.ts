@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { adminTotp } from './support/totp';
 const origin = process.env.APP_URL || process.env.TEST_BASE_URL || 'http://localhost:3000';
 test('catalog media persists, gallery and variant changes reach public product, instructor content remains protected', async ({
   request,
@@ -8,6 +9,11 @@ test('catalog media persists, gallery and variant changes reach public product, 
   let r = await request.post('/api/auth/login', {
     headers: { Origin: origin },
     data: { email: process.env.SEED_ADMIN_EMAIL, password: process.env.SEED_ADMIN_PASSWORD },
+  });
+  expect(r.status()).toBe(200);
+  r = await request.post('/api/auth/mfa/verify', {
+    headers: { Origin: origin },
+    data: { code: await adminTotp() },
   });
   expect(r.status()).toBe(200);
   const headers = { Origin: origin };

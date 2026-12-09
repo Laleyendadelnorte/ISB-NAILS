@@ -72,13 +72,12 @@ export default function AdminApp() {
     setError('');
     const f = new FormData(e.currentTarget);
     try {
-      const d = await adminApi<{ user: Row }>('auth/login', {
+      await adminApi<{ user: Row }>('auth/login', {
         email: f.get('email'),
         password: f.get('password'),
       });
-      setUser(d.user);
-      setSection(allowed[d.user.role]?.[0] || 'overview');
-      if (d.user.market) setMarket(d.user.market);
+      // auth/me also reports whether the session still needs the second factor.
+      await load();
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -133,6 +132,17 @@ export default function AdminApp() {
           <Link href="/do">← Volver a la tienda</Link>
         </form>
       </main>
+    );
+  if (user.mfaPending)
+    return (
+      <MfaStep
+        user={user}
+        onVerified={load}
+        onCancel={async () => {
+          await adminApi('auth/logout', {});
+          setUser(null);
+        }}
+      />
     );
   if (['customer', 'student', 'distributor'].includes(user.role))
     return (
@@ -272,5 +282,109 @@ export default function AdminApp() {
         </footer>
       </div>
     </div>
+  );
+}
+
+/** Second factor for staff sessions: enrolment on first use, then a 6-digit code per session. */
+function MfaStep({
+  user,
+  onVerified,
+  onCancel,
+}: {
+  user: Row;
+  onVerified: () => Promise<unknown>;
+  onCancel: () => Promise<void>;
+}) {
+  const [setup, setSetup] = useState<{ secret: string; uri: string } | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState('');
+  const enrolling = !user.mfaEnrolled;
+  async function run(action: () => Promise<unknown>) {
+    setBusy(true);
+    setError('');
+    try {
+      await action();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const code = String(new FormData(e.currentTarget).get('code') || '');
+    await run(async () => {
+      await adminApi(enrolling ? 'auth/mfa/enable' : 'auth/mfa/verify', { code });
+      await onVerified();
+    });
+  }
+  return (
+    <main className="admin-login">
+      <form className="admin-login-form" onSubmit={submit}>
+        <ShieldCheck size={32} />
+        <p className="admin-eyebrow">VERIFICACIÓN EN DOS PASOS</p>
+        <h2>{enrolling ? 'Protege tu cuenta' : 'Confirma que eres tú'}</h2>
+        {enrolling ? (
+          setup ? (
+            <>
+              <p>
+                Añade esta clave en tu aplicación de autenticación (TOTP) y escribe el código de 6
+                dígitos que muestra.
+              </p>
+              <p>
+                <code aria-label="Clave de configuración">
+                  {setup.secret.match(/.{1,4}/g)?.join(' ')}
+                </code>
+              </p>
+              <a href={setup.uri}>Abrir en la aplicación de autenticación</a>
+            </>
+          ) : (
+            <>
+              <p>Las cuentas de personal necesitan un segundo factor para entrar al panel.</p>
+              <button
+                type="button"
+                className="admin-primary"
+                disabled={busy}
+                onClick={() =>
+                  run(async () =>
+                    setSetup(await adminApi<{ secret: string; uri: string }>('auth/mfa/setup', {})),
+                  )
+                }
+              >
+                Configurar verificación
+              </button>
+            </>
+          )
+        ) : (
+          <p>Escribe el código de 6 dígitos de tu aplicación de autenticación.</p>
+        )}
+        {(!enrolling || setup) && (
+          <>
+            <label>
+              Código de verificación
+              <input
+                name="code"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxLength={6}
+                required
+              />
+            </label>
+            <button className="admin-primary" disabled={busy}>
+              Verificar <ArrowUpRight size={17} />
+            </button>
+          </>
+        )}
+        {error && (
+          <p role="alert" className="admin-error">
+            {error}
+          </p>
+        )}
+        <button type="button" className="admin-secondary" onClick={onCancel}>
+          Cerrar sesión
+        </button>
+      </form>
+    </main>
   );
 }

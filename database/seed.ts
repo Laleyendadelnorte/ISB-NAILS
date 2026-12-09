@@ -1,5 +1,6 @@
 import { pool, rows, transaction } from '../src/lib/server/db';
 import { hashPassword } from '../src/lib/server/security';
+import { base32Decode, mfaKey, sealSecret } from '../src/lib/server/totp';
 import { loadEnvironment } from './env';
 loadEnvironment();
 const regions = [
@@ -214,9 +215,20 @@ async function seed() {
       const existing = await rows(db, 'SELECT id FROM users WHERE email=$1', [address]);
       if (!existing.length) {
         const passwordHash = await hashPassword(process.env.SEED_ADMIN_PASSWORD);
+        // Optional, for automated test environments: enrol the new administrator in TOTP with a
+        // known secret. Without it the administrator enrols from the panel on first sign-in.
+        const totp = process.env.SEED_ADMIN_TOTP_SECRET;
+        const key = totp ? mfaKey() : null;
+        if (totp && !key) throw new Error('SEED_ADMIN_TOTP_SECRET requires MFA_ENCRYPTION_KEY');
         await db.query(
-          "INSERT INTO users(email,name,password_hash,role,market) VALUES($1,$2,$3,'superadmin','do')",
-          [address, 'Administración de demostración', passwordHash],
+          "INSERT INTO users(email,name,password_hash,role,market,totp_secret,totp_enabled_at) VALUES($1,$2,$3,'superadmin','do',$4,$5)",
+          [
+            address,
+            'Administración de demostración',
+            passwordHash,
+            totp && key ? sealSecret(base32Decode(totp), key) : null,
+            totp ? new Date() : null,
+          ],
         );
         console.log('Seed administrator created from environment credentials.');
       } else
