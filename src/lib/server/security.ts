@@ -14,7 +14,18 @@ export type Role =
   | 'order_manager'
   | 'instructor'
   | 'sales_support';
-export type User = { id: string; name: string; email: string; role: Role; market: string };
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  market: string;
+  /** Set by context() for staff sessions not yet confirmed with the second factor (SEC-05a). */
+  mfaPending?: boolean;
+  mfaEnrolled?: boolean;
+};
+/** Accounts with access to the administration panel. They must confirm each session with TOTP. */
+export const isStaff = (role: Role) => role !== 'customer' && role !== 'distributor';
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex');
 export const token = () => randomBytes(32).toString('base64url');
 export async function hashPassword(password: string): Promise<string> {
@@ -45,6 +56,8 @@ export function checkOrigin(request: Request) {
 }
 export function requireUser(user: User | null): User {
   assert(user, 401, 'Inicia sesión para continuar.');
+  // Every privileged path (authorize, superadmin and instructor checks) starts here.
+  assert(!user.mfaPending, 403, 'Confirma tu acceso con el código de verificación en dos pasos.');
   return user;
 }
 export type Permission =

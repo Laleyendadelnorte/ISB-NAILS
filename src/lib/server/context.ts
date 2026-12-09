@@ -1,5 +1,5 @@
 import { pool, rows } from './db';
-import { hash, token, type User } from './security';
+import { hash, token, isStaff, type User } from './security';
 export type Context = {
   request: Request;
   url: URL;
@@ -33,12 +33,15 @@ export async function context(request: Request): Promise<Context> {
   let user: User | null = null;
   const session = incoming.isb_session;
   if (session && /^[A-Za-z0-9_-]{43}$/.test(session)) {
-    const [found] = await rows<User>(
+    const [found] = await rows<User & { verified: boolean }>(
       pool(),
-      `SELECT u.id,u.name,u.email,u.role,u.market FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.active=true`,
+      `SELECT u.id,u.name,u.email,u.role,u.market,s.mfa_verified_at IS NOT NULL AS verified,u.totp_enabled_at IS NOT NULL AS "mfaEnrolled" FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>now() AND u.active=true`,
       [hash(session)],
     );
-    user = found || null;
+    if (found) {
+      const { verified, mfaEnrolled, ...base } = found;
+      user = isStaff(base.role) ? { ...base, mfaPending: !verified, mfaEnrolled } : base;
+    }
   }
   const anonymousKey = 'a:' + hash(anon);
   return {

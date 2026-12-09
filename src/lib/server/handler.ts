@@ -6,6 +6,7 @@ import { marketFrom } from './validation';
 import { pool } from './db';
 import { products, product, markets } from './catalog';
 import { register, login, logout } from './auth';
+import { setupMfa, enableMfa, verifyMfa } from './mfa';
 import { cart, updateCart, favorites, updateFavorite } from './cart';
 import { checkout, myOrders } from './commerce';
 import { courses, enrollSelf, myLearning, completeLesson, certificate } from './academy';
@@ -83,6 +84,9 @@ async function dispatch(ctx: Context, body: unknown) {
     if (route === 'auth/register') return register(ctx, body);
     if (route === 'auth/login') return login(ctx, body);
     if (route === 'auth/logout') return logout(ctx);
+    if (route === 'auth/mfa/setup') return setupMfa(ctx);
+    if (route === 'auth/mfa/enable') return enableMfa(ctx, body);
+    if (route === 'auth/mfa/verify') return verifyMfa(ctx, body);
     if (route === 'cart') return updateCart(ctx, body, true);
     if (route === 'checkout') return checkout(ctx, body);
     if (route === 'favorites') return updateFavorite(ctx, body, false);

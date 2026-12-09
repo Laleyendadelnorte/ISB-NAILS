@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "db:migrate": "tsx database/migrate.ts",
     "db:seed": "tsx database/seed.ts",
+    "mfa:reset": "tsx scripts/mfa-reset.ts",
     "check": "npm run typecheck && npm test",
     "events:dispatch": "tsx scripts/dispatch-events.ts",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"database/**/*.ts\" \"tests/**/*.ts\" \"scripts/*.ts\" \"*.ts\"",

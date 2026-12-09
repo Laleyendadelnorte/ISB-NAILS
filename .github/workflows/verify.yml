@@ -23,6 +23,9 @@ jobs:
       TEST_BASE_URL: http://localhost:3000
       SESSION_SECURE: 'false'
       PAYMENT_MODE: test
+      # Fixed values for the throwaway CI database only (staff second factor, SEC-05a).
+      MFA_ENCRYPTION_KEY: 63692d6f6e6c792d6d66612d6b65792d6e657665722d70726f64756374696f6e
+      SEED_ADMIN_TOTP_SECRET: MNUS233ONR4S25DPORYC243FMVSC2MRW
       SEED_ADMIN_EMAIL: admin@example.test
       SEED_ADMIN_PASSWORD: CI-only-temporary-password-2026
     steps:

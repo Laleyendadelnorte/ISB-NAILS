@@ -16,6 +16,16 @@ Para PostgreSQL local opcional: `POSTGRES_PASSWORD='<valor privado>' docker comp
 
 `db:migrate` aplica SQL en orden con checksum y bloqueo; nunca editar una migración aplicada. `db:seed` carga tres mercados y datos demo conservando precios, inventario, contraseñas y permisos existentes. SEED_ADMIN_PASSWORD se exige para crear el administrador inicial y no se imprime. Si el correo existe no se eleva su rol ni se restablece su clave.
 
+## Verificación en dos pasos del personal
+Las cuentas con acceso al panel (todos los roles salvo `customer` y `distributor`) confirman cada sesión con un código TOTP de 6 dígitos (RFC 6238, compatible con las aplicaciones de autenticación habituales). Hasta confirmarla, la sesión no puede usar ninguna función privilegiada.
+
+- `MFA_ENCRYPTION_KEY` es obligatoria en cualquier entorno con personal: 32 bytes aleatorios en hexadecimal (64 caracteres) o base64, por ejemplo `openssl rand -hex 32`. Cifra las claves TOTP guardadas en la base. Se guarda en el EnvironmentFile privado, nunca en la base ni en el repositorio, y se respalda aparte: si se pierde, todo el personal tiene que volver a configurar el segundo factor. Sin la variable, el acceso del personal falla cerrado (503).
+- Al desplegar, las sesiones de personal abiertas pasan a pedir el código. Cada cuenta sin segundo factor lo configura en su siguiente acceso al panel.
+- Riesgo residual: mientras una cuenta de personal no haya configurado el segundo factor, quien conozca su contraseña puede configurarlo en su lugar. Conviene que todo el personal lo active justo después del despliegue y revisar en `audit_logs` las acciones `mfa.enabled`.
+- Si alguien pierde su autenticador, un operador con acceso a la base ejecuta `npm run mfa:reset -- persona@dominio`. El comando borra el segundo factor, cierra todas las sesiones de esa cuenta y registra `mfa.reset` en la auditoría. Antes de ejecutarlo, hay que confirmar la identidad de la persona por un canal independiente.
+- `SEED_ADMIN_TOTP_SECRET` (clave base32) solo existe para entornos de prueba automatizados. Registra con esa clave el administrador que crea `db:seed`. No se usa en producción.
+- Una cuenta de personal que también use la tienda tiene que confirmar la sesión en el panel antes de usar las funciones de su cuenta.
+
 ## Producción técnica / demostración
 ```bash
 npm run typecheck
